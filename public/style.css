@@ -1,22 +1,21 @@
-/* MultiHopper Treasury Orchestrator - Senior Fintech & Editorial Theme */
+/* MultiHopper Route OS - Crisp Light Institutional Theme (Stripe/Linear Standard) */
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --bg-main: #09090b;
-  --bg-sidebar: #0c0c0e;
-  --bg-card: #111113;
-  --bg-card-subtle: #141417;
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --border-active: rgba(255, 255, 255, 0.16);
-  --accent-primary: #10b981; /* Emerald for verified non-custodial solvency */
+  --bg-app: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --border-light: #E2E8F0;
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --color-brand: #2563EB;
 }
 
-/* Enforce 100% full screen dark canvas with no white gaps */
+/* Enforce 100% full screen crisp light canvas with zero white edge overflow */
 html, body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--bg-main);
-  color: #f4f4f5;
-  letter-spacing: -0.012em;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  letter-spacing: -0.011em;
   margin: 0;
   padding: 0;
   width: 100%;
@@ -28,47 +27,61 @@ code, .font-mono, .tabular-nums {
   font-feature-settings: "tnum" 1, "cv05" 1;
 }
 
-/* Card Depth: Pure Surface Steps & Hairlines (No Slop Glow) */
-.fintech-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-hairline);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  transition: border-color 0.15s ease-out;
-}
-
-.fintech-card:hover {
-  border-color: var(--border-active);
-}
-
-/* Active Navigation Module Pill / Button Styling */
+/* Active Navigation Module Button Styling */
 .active-module-nav {
-  background-color: #18181b !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  background-color: #EFF6FF !important;
+  color: #1D4ED8 !important;
+  border: 1px solid #BFDBFE !important;
 }
 
 .active-module-nav i {
-  color: #10b981 !important;
+  color: #2563EB !important;
+}
+
+/* Flow Node States */
+.flow-node {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flow-node.active-hop {
+  border-color: #2563EB !important;
+  background-color: #EFF6FF !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15) !important;
+  transform: translateY(-2px);
+}
+
+.flow-node.completed-hop {
+  border-color: #10B981 !important;
+  background-color: #ECFDF5 !important;
+}
+
+/* Subtle clean pulse indicator */
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.9); }
+}
+
+.live-pulse {
+  animation: livePulse 2s ease-in-out infinite;
 }
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: #F1F5F9;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #CBD5E1;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #94A3B8;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -88,36 +101,11 @@ button:active {
   transform: scale(0.985);
 }
 
-/* Range input styling - Crisp, No Glow */
+/* Range input styling - Crisp Blue */
 input[type="range"] {
-  height: 4px;
-  border-radius: 2px;
-  background: #27272a;
+  height: 6px;
+  border-radius: 3px;
+  background: #E2E8F0;
   outline: none;
-}
-
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #f4f4f5;
-  cursor: pointer;
-  border: 1px solid #18181b;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
-  transition: background 0.15s ease;
-}
-
-input[type="range"]::-webkit-slider-thumb:hover {
-  background: #ffffff;
-}
-
-/* Clean status indicator pulse */
-@keyframes quietPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.92); }
-}
-
-.live-indicator {
-  animation: quietPulse 2.4s ease-in-out infinite;
+  accent-color: #2563EB;
 }

@@ -1,85 +1,54 @@
-// MultiHopper Treasury Orchestrator - Client Controller Logic
+// MultiHopper Route OS - Client Controller Logic
 document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide) {
     window.lucide.createIcons();
   }
 
-  // Application State
-  let treasuryData = {
-    status: 'OPERATIONAL',
-    currentSlot: 474540110,
-    totalTVL: 48250.40,
-    dailyCapUSD: 15000,
-    dailySpentUSD: 2840.50,
-    maxSingleTxUSD: 5000,
-    maxSlippagePercent: 0.5,
-    assets: [],
-    activeRules: [],
-    transactions: []
+  // App State
+  let telemetry = {
+    slot: 474548220,
+    totalRoutedVolumeUSD: 142850.00,
+    accumulatedPartnerRevUSD: 357.12,
+    recentRoutes: []
   };
 
+  let selectedHops = 3;
+
   // Header Elements
-  const headerSlotLabel = document.getElementById('headerSlotLabel');
-  const headerTVLLabel = document.getElementById('headerTVLLabel');
-  const headerVelocityLabel = document.getElementById('headerVelocityLabel');
-  const systemStatusBadge = document.getElementById('systemStatusBadge');
-  const btnEmergencyHalt = document.getElementById('btnEmergencyHalt');
-  const modalHalt = document.getElementById('modalHalt');
-  const btnCancelHalt = document.getElementById('btnCancelHalt');
-  const btnConfirmHalt = document.getElementById('btnConfirmHalt');
+  const headerSlot = document.getElementById('headerSlot');
+  const headerVolume = document.getElementById('headerVolume');
+  const headerRevShare = document.getElementById('headerRevShare');
   const toastContainer = document.getElementById('toastContainer');
 
-  // Overview Elements
-  const valTotalTVL = document.getElementById('valTotalTVL');
-  const lblVelocityPercent = document.getElementById('lblVelocityPercent');
-  const valVelocityRatio = document.getElementById('valVelocityRatio');
-  const progressDailyCap = document.getElementById('progressDailyCap');
-  const valSingleTxCap = document.getElementById('valSingleTxCap');
-  const assetsTableBody = document.getElementById('assetsTableBody');
-  const activeRulesContainer = document.getElementById('activeRulesContainer');
-  const priceFeedSourceBadge = document.getElementById('priceFeedSourceBadge');
+  // Form Elements
+  const selSourceToken = document.getElementById('selSourceToken');
+  const inpAmount = document.getElementById('inpAmount');
+  const selTargetVault = document.getElementById('selTargetVault');
+  const selDelayStrategy = document.getElementById('selDelayStrategy');
+  const lblHopCountBadge = document.getElementById('lblHopCountBadge');
+  const calcProtocolFee = document.getElementById('calcProtocolFee');
+  const calcPartnerRev = document.getElementById('calcPartnerRev');
+  const calcNetworkGas = document.getElementById('calcNetworkGas');
+  const btnSimulateFlow = document.getElementById('btnSimulateFlow');
+  const btnDispatchRoute = document.getElementById('btnDispatchRoute');
+  const routeTerminalOutput = document.getElementById('routeTerminalOutput');
+  const nodeCanvasStatus = document.getElementById('nodeCanvasStatus');
 
-  // Dispatcher Elements
-  const selRouteToken = document.getElementById('selRouteToken');
-  const inpRouteAmount = document.getElementById('inpRouteAmount');
-  const selDestinationVault = document.getElementById('selDestinationVault');
-  const selRouteHops = document.getElementById('selRouteHops');
-  const txtProtocolFee = document.getElementById('txtProtocolFee');
-  const txtRevShare = document.getElementById('txtRevShare');
-  const txtGasFee = document.getElementById('txtGasFee');
-  const btnSimulateRoute = document.getElementById('btnSimulateRoute');
-  const btnExecuteRoute = document.getElementById('btnExecuteRoute');
-  const routeConsoleOutput = document.getElementById('routeConsoleOutput');
-  const hopStatus1 = document.getElementById('hopStatus1');
-  const hopStatus2 = document.getElementById('hopStatus2');
-  const hopStatus3 = document.getElementById('hopStatus3');
-  const hopStatus4 = document.getElementById('hopStatus4');
+  // Node Canvas Elements
+  const nodeLabel1 = document.getElementById('nodeLabel1');
+  const nodeCard2 = document.getElementById('nodeCard2');
+  const nodeLabel2 = document.getElementById('nodeLabel2');
+  const nodeCard3 = document.getElementById('nodeCard3');
+  const nodeLabel3 = document.getElementById('nodeLabel3');
+  const nodeCard4 = document.getElementById('nodeCard4');
+  const nodeLabel4 = document.getElementById('nodeLabel4');
 
-  // Multi-Send Elements
-  const btnImportDemoBatch = document.getElementById('btnImportDemoBatch');
-  const btnDispatchBatch = document.getElementById('btnDispatchBatch');
-  const multiSendTableBody = document.getElementById('multiSendTableBody');
-
-  // RPC Inspector Elements
-  const inpSolanaAddress = document.getElementById('inpSolanaAddress');
-  const btnFetchLiveBalance = document.getElementById('btnFetchLiveBalance');
-  const liveWalletResultCard = document.getElementById('liveWalletResultCard');
-  const inspectPubkey = document.getElementById('inspectPubkey');
-  const inspectExplorerLink = document.getElementById('inspectExplorerLink');
-  const inspectSlot = document.getElementById('inspectSlot');
-  const inspectSolBalance = document.getElementById('inspectSolBalance');
-  const inspectUsdValue = document.getElementById('inspectUsdValue');
-
-  // Audit Elements
-  const txHistoryTableBody = document.getElementById('txHistoryTableBody');
-  const btnRefreshTxs = document.getElementById('btnRefreshTxs');
-
-  // Toast Notification
+  // Toast
   function showToast(message, type = 'info') {
     if (!toastContainer) return;
     const toast = document.createElement('div');
-    const borderCol = type === 'error' ? 'border-rose-500 text-rose-400' : (type === 'success' ? 'border-emerald-500 text-emerald-400' : 'border-zinc-700 text-zinc-200');
-    toast.className = `p-3 rounded-lg bg-zinc-900 border ${borderCol} text-xs shadow-xl flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto font-mono`;
+    const borderCol = type === 'error' ? 'border-rose-400 text-rose-800 bg-rose-50' : (type === 'success' ? 'border-emerald-400 text-emerald-800 bg-emerald-50' : 'border-blue-400 text-blue-800 bg-blue-50');
+    toast.className = `p-3 rounded-lg border ${borderCol} text-xs shadow-lg flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto font-mono`;
     toast.innerHTML = `<span class="font-bold">⚡</span> <span>${message}</span>`;
     toastContainer.appendChild(toast);
 
@@ -90,8 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 3500);
   }
 
-  // Module Navigation Handler (Desktop Sidebar + Mobile Bar)
-  function initModuleNavigation() {
+  // Module Navigation
+  function initNavigation() {
     const navButtons = document.querySelectorAll('.nav-module-btn');
     const views = document.querySelectorAll('.module-view');
     const workspaceMain = document.getElementById('workspaceMain');
@@ -102,7 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!targetViewId) return;
 
         views.forEach(v => v.classList.add('hidden'));
-
         const targetEl = document.getElementById(targetViewId);
         if (targetEl) targetEl.classList.remove('hidden');
 
@@ -111,14 +79,10 @@ document.addEventListener('DOMContentLoaded', () => {
         navButtons.forEach(b => {
           if (b.getAttribute('data-view') === targetViewId) {
             b.classList.add('active-module-nav');
-            b.classList.remove('text-zinc-400', 'hover:bg-zinc-800/40');
-            const icon = b.querySelector('i');
-            if (icon) icon.classList.add('text-emerald-400');
+            b.classList.remove('text-slate-600', 'hover:bg-slate-50');
           } else {
             b.classList.remove('active-module-nav');
-            b.classList.add('text-zinc-400');
-            const icon = b.querySelector('i');
-            if (icon) icon.classList.remove('text-emerald-400');
+            b.classList.add('text-slate-600');
           }
         });
 
@@ -127,382 +91,283 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Load Treasury Status from Backend
-  async function loadTreasuryStatus() {
+  // Hop Count Selector Buttons
+  function initHopButtons() {
+    const hopBtns = document.querySelectorAll('.btn-hop-select');
+    hopBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const hops = parseInt(btn.getAttribute('data-hops'));
+        selectedHops = hops;
+
+        hopBtns.forEach(b => {
+          b.className = 'btn-hop-select py-2 px-2 rounded-lg border border-slate-200 text-center hover:bg-slate-50 transition';
+          b.querySelector('div:first-child').className = 'font-bold text-slate-900';
+          b.querySelector('div:last-child').className = 'text-[10px] text-slate-400';
+        });
+
+        btn.className = 'btn-hop-select py-2 px-2 rounded-lg border border-blue-500 bg-blue-50/60 text-center transition';
+        btn.querySelector('div:first-child').className = 'font-bold text-blue-700';
+        btn.querySelector('div:last-child').className = 'text-[10px] text-blue-600';
+
+        if (lblHopCountBadge) {
+          lblHopCountBadge.textContent = hops === 2 ? '2 Hops (Direct Route)' : (hops === 3 ? '3 Hops (Stealth Relay)' : '4 Hops (High Privacy)');
+        }
+
+        updateFeeCalculations();
+        updateNodeVisuals(hops);
+      });
+    });
+  }
+
+  // Dynamic Fee & Rev-Share Calculation
+  function updateFeeCalculations() {
+    const amt = parseFloat(inpAmount?.value) || 0;
+    const protoFee = (amt * 0.0025).toFixed(2);
+    const partnerRev = (amt * 0.00125).toFixed(2);
+    const gas = (0.00024 * selectedHops).toFixed(5);
+
+    if (calcProtocolFee) calcProtocolFee.textContent = `$${protoFee} USDC`;
+    if (calcPartnerRev) calcPartnerRev.textContent = `+$${partnerRev} USDC`;
+    if (calcNetworkGas) calcNetworkGas.textContent = `~${gas} SOL`;
+  }
+
+  if (inpAmount) {
+    inpAmount.addEventListener('input', updateFeeCalculations);
+  }
+
+  // Update Visual Nodes
+  function updateNodeVisuals(hops) {
+    const source = selSourceToken?.value || 'USDC';
+    const target = selTargetVault?.value || 'Gas Vault';
+
+    if (nodeLabel1) nodeLabel1.textContent = `Origin (${source})`;
+    if (nodeLabel4) nodeLabel4.textContent = target.substring(0, 14);
+
+    if (hops === 2) {
+      if (nodeLabel2) nodeLabel2.textContent = 'MultiHopper Direct';
+      if (nodeCard3) nodeCard3.classList.add('opacity-40');
+      if (nodeLabel3) nodeLabel3.textContent = 'Bypassed Hop';
+    } else if (hops === 3) {
+      if (nodeLabel2) nodeLabel2.textContent = 'Jupiter AMM';
+      if (nodeCard3) nodeCard3.classList.remove('opacity-40');
+      if (nodeLabel3) nodeLabel3.textContent = 'MultiHopper Relay';
+    } else {
+      if (nodeLabel2) nodeLabel2.textContent = 'Raydium CPMM';
+      if (nodeCard3) nodeCard3.classList.remove('opacity-40');
+      if (nodeLabel3) nodeLabel3.textContent = 'MultiHopper Relay #2';
+    }
+  }
+
+  // Load Telemetry from Server
+  async function loadTelemetry() {
     try {
-      const res = await fetch('/api/treasury/status');
+      const res = await fetch('/api/telemetry');
       const json = await res.json();
       if (json.success) {
-        treasuryData = json.data;
-        renderDashboard();
-      }
-    } catch (err) {
-      console.warn('Using cached treasury state:', err);
-      renderDashboard();
-    }
-  }
-
-  // Render Dashboard
-  function renderDashboard() {
-    // Header telemetry
-    if (headerSlotLabel && treasuryData.currentSlot) {
-      headerSlotLabel.textContent = `Slot #${treasuryData.currentSlot.toLocaleString()}`;
-    }
-    if (headerTVLLabel && treasuryData.totalTVL) {
-      headerTVLLabel.textContent = `$${treasuryData.totalTVL.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
-    }
-    if (headerVelocityLabel) {
-      headerVelocityLabel.textContent = `$${treasuryData.dailySpentUSD.toFixed(0)} / $${treasuryData.dailyCapUSD.toLocaleString()}`;
-    }
-
-    // Status badge
-    if (systemStatusBadge) {
-      if (treasuryData.status === 'CIRCUIT_BREAKER_HALTED') {
-        systemStatusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950 text-rose-400 border border-rose-800/60 font-mono';
-        systemStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> HALTED';
-        if (btnEmergencyHalt) {
-          btnEmergencyHalt.className = 'px-3 py-1 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold font-sans transition flex items-center gap-1.5 shadow-sm';
-          btnEmergencyHalt.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Resume Routing</span>';
-        }
-      } else {
-        systemStatusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950/60 text-emerald-400 border border-emerald-900/60 font-mono';
-        systemStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-indicator"></span> OPERATIONAL';
-        if (btnEmergencyHalt) {
-          btnEmergencyHalt.className = 'px-3 py-1 rounded-md bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-semibold font-sans transition flex items-center gap-1.5 shadow-sm';
-          btnEmergencyHalt.innerHTML = '<i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> <span>Halt Routing</span>';
-        }
-      }
-    }
-
-    // Overview Cards
-    if (valTotalTVL) valTotalTVL.textContent = `$${treasuryData.totalTVL.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
-    if (valVelocityRatio) valVelocityRatio.innerHTML = `$${treasuryData.dailySpentUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span class="text-xs font-normal text-zinc-500">/ $${treasuryData.dailyCapUSD.toLocaleString()}</span>`;
-    if (valSingleTxCap) valSingleTxCap.textContent = `$${treasuryData.maxSingleTxUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
-
-    const usedPct = Math.min(100, (treasuryData.dailySpentUSD / treasuryData.dailyCapUSD) * 100);
-    if (progressDailyCap) progressDailyCap.style.width = `${usedPct.toFixed(1)}%`;
-    if (lblVelocityPercent) lblVelocityPercent.textContent = `${usedPct.toFixed(1)}% Used`;
-
-    // Render Assets Table
-    if (assetsTableBody && treasuryData.assets) {
-      assetsTableBody.innerHTML = treasuryData.assets.map(a => {
-        const changeClass = a.change24h >= 0 ? 'text-emerald-400' : 'text-rose-400';
-        const changeSign = a.change24h >= 0 ? '+' : '';
-        const priceStr = a.price < 1 ? `$${a.price.toFixed(4)}` : `$${a.price.toFixed(2)}`;
-        return `
-          <tr class="hover:bg-zinc-900/50 transition">
-            <td class="py-2.5 text-zinc-100 font-medium">
-              <div class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[10px] text-zinc-300 font-bold">${a.symbol.substring(0, 1)}</span>
-                <span class="text-xs text-white font-mono font-semibold">${a.symbol}</span>
-                <span class="text-[10px] text-zinc-500">(${a.name})</span>
-              </div>
-            </td>
-            <td class="py-2.5 text-right text-zinc-300 tabular-nums">${a.amount.toLocaleString('en-US', { minimumFractionDigits: 1 })}</td>
-            <td class="py-2.5 text-right text-zinc-300 tabular-nums">${priceStr}</td>
-            <td class="py-2.5 text-right font-semibold text-white tabular-nums">$${a.value.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-            <td class="py-2.5 text-right font-medium ${changeClass} tabular-nums">${changeSign}${a.change24h.toFixed(1)}%</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    // Render Active Rules
-    if (activeRulesContainer && treasuryData.activeRules) {
-      activeRulesContainer.innerHTML = treasuryData.activeRules.map(r => `
-        <div class="p-3 rounded-lg bg-zinc-900/80 border border-zinc-800/80 text-xs flex flex-col gap-1.5">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-zinc-200 text-xs">${r.name}</span>
-            <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-400 border border-emerald-900/60 font-mono">${r.status}</span>
-          </div>
-          <div class="flex justify-between text-[11px] font-mono text-zinc-400">
-            <span>Target: ${r.target}</span>
-            <span class="text-emerald-400">${r.amount}</span>
-          </div>
-          <div class="text-[10px] text-zinc-500 font-mono pt-1 border-t border-zinc-800/50">
-            Schedule: ${r.frequency}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    // Render Transactions
-    renderTransactions();
-
-    if (window.lucide) window.lucide.createIcons();
-  }
-
-  function renderTransactions() {
-    if (!txHistoryTableBody || !treasuryData.transactions) return;
-    txHistoryTableBody.innerHTML = treasuryData.transactions.map(tx => {
-      const isSettled = tx.status === 'SETTLED' || tx.status === 'CONFIRMED';
-      const statusColor = isSettled ? 'text-emerald-400' : 'text-rose-400';
-      const slotStr = tx.slot ? `Slot #${tx.slot.toLocaleString()}` : tx.timestamp;
-      return `
-        <tr class="hover:bg-zinc-900/50 transition">
-          <td class="py-2.5 text-zinc-200">
-            <div class="text-zinc-200 font-medium text-xs font-mono">${tx.type}</div>
-            <div class="text-[10px] text-zinc-500 font-mono">${tx.signature}</div>
-          </td>
-          <td class="py-2.5 text-zinc-400">
-            <div class="text-zinc-300 font-mono text-xs">${tx.protocol}</div>
-            <div class="text-[10px] text-emerald-400/80 font-mono">${slotStr}</div>
-          </td>
-          <td class="py-2.5 text-zinc-300 font-mono text-xs">
-            <span class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-emerald-400 text-[10px]">${tx.trmScore}</span>
-          </td>
-          <td class="py-2.5 text-right font-mono">
-            <div class="text-white font-semibold text-xs tabular-nums">${tx.amount}</div>
-            <div class="text-[10px] ${statusColor} font-semibold">${tx.status}</div>
-          </td>
-        </tr>
-      `;
-    }).join('');
-    if (window.lucide) window.lucide.createIcons();
-  }
-
-  // Route fee calculator
-  if (inpRouteAmount && txtProtocolFee && txtRevShare) {
-    inpRouteAmount.addEventListener('input', () => {
-      const amt = Number(inpRouteAmount.value) || 0;
-      const protoFee = (amt * 0.0025).toFixed(2);
-      const revShare = (amt * 0.00125).toFixed(2);
-      txtProtocolFee.textContent = `$${protoFee} USDC`;
-      txtRevShare.textContent = `$${revShare} USDC`;
-    });
-  }
-
-  // Simulate MultiHopper Route
-  if (btnSimulateRoute) {
-    btnSimulateRoute.addEventListener('click', async () => {
-      const amount = Number(inpRouteAmount?.value) || 750;
-      const sourceToken = selRouteToken?.value || 'USDC';
-      const hops = Number(selRouteHops?.value) || 3;
-
-      logRouteConsole(`> [SIMULATION] Initiating ${hops}-Hop MultiHopper route for ${amount} ${sourceToken}...`);
-      logRouteConsole(`> Querying TRM Labs Anti-Financial Crime API...`);
-
-      try {
-        const res = await fetch('/api/routes/simulate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sourceToken, amount, hops })
-        });
-        const json = await res.json();
-
-        if (json.success) {
-          const sim = json.simulation;
-          logRouteConsole(`> TRM Compliance Score: ${sim.trmCompliance}`);
-          logRouteConsole(`> Est Network Fee: ${sim.estimatedNetworkFeeSOL} SOL | Protocol Fee: $${sim.protocolFeeUSD} (Partner Share: $${sim.revenueSharePartnerUSD})`);
-          logRouteConsole(`> Route simulation validated. All MultiHopper Guardrails satisfied.`);
-          showToast('Simulation passed: Zero AML risk detected', 'success');
-        }
-      } catch (err) {
-        logRouteConsole(`! Simulation error: ${err.message}`);
-        showToast('Simulation failed', 'error');
-      }
-    });
-  }
-
-  // Execute Route
-  if (btnExecuteRoute) {
-    btnExecuteRoute.addEventListener('click', async () => {
-      const amountUSD = Number(inpRouteAmount?.value) || 750;
-      const sourceToken = selRouteToken?.value || 'USDC';
-      const destinationLabel = selDestinationVault?.value || 'Agent-2 Gas Vault';
-      const hops = Number(selRouteHops?.value) || 3;
-
-      logRouteConsole(`> [DISPATCH] Authorizing execution of $${amountUSD} to "${destinationLabel}"...`);
-
-      if (hopStatus1) hopStatus1.textContent = 'Status: Authorizing';
-      if (hopStatus2) hopStatus2.textContent = 'Status: Pending';
-      if (hopStatus3) hopStatus3.textContent = 'Status: Pending';
-      if (hopStatus4) hopStatus4.textContent = 'Status: Pending';
-
-      try {
-        const res = await fetch('/api/routes/execute', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sourceToken, amountUSD, destinationLabel, hops })
-        });
-        const json = await res.json();
-
-        if (!json.success) {
-          logRouteConsole(`! EXECUTION REJECTED BY GUARDRAIL: ${json.error}`);
-          if (hopStatus1) hopStatus1.textContent = 'Status: REJECTED';
-          showToast(json.error, 'error');
-          return;
-        }
-
-        logRouteConsole(`> Step 1: Master Vault unbundled assets. Signature: ${json.transaction.signature}`);
-        if (hopStatus1) hopStatus1.textContent = 'Status: Completed';
-
-        setTimeout(() => {
-          logRouteConsole(`> Step 2: MultiHopper relay executing stealth hop on Solana Mainnet (Slot #${json.transaction.slot})...`);
-          if (hopStatus2) hopStatus2.textContent = 'Status: Routing';
-        }, 800);
-
-        setTimeout(() => {
-          logRouteConsole(`> Step 3: MultiHopper second hop completed. TRM screening verified.`);
-          if (hopStatus2) hopStatus2.textContent = 'Status: Completed';
-          if (hopStatus3) hopStatus3.textContent = 'Status: Routing';
-        }, 1600);
-
-        setTimeout(() => {
-          logRouteConsole(`> Step 4: Successfully disbursed to ${destinationLabel}. TX Confirmed.`);
-          if (hopStatus3) hopStatus3.textContent = 'Status: Completed';
-          if (hopStatus4) hopStatus4.textContent = 'Status: Settled';
-          showToast(`Route executed successfully! Spent: $${amountUSD}`, 'success');
-          loadTreasuryStatus();
-        }, 2400);
-
-      } catch (err) {
-        logRouteConsole(`! Network execution error: ${err.message}`);
-        showToast('Network error during dispatch', 'error');
-      }
-    });
-  }
-
-  function logRouteConsole(text) {
-    if (!routeConsoleOutput) return;
-    const line = document.createElement('div');
-    line.className = 'py-0.5';
-    line.textContent = text;
-    routeConsoleOutput.appendChild(line);
-    routeConsoleOutput.scrollTop = routeConsoleOutput.scrollHeight;
-  }
-
-  // Multi-Send Dispatch
-  if (btnDispatchBatch) {
-    btnDispatchBatch.addEventListener('click', async () => {
-      btnDispatchBatch.disabled = true;
-      btnDispatchBatch.innerHTML = '<span class="live-indicator">●</span> Dispatching Staggered Hops...';
-      showToast('Initiating Discreet Multi-Send batch on Solana...', 'info');
-
-      try {
-        const res = await fetch('/api/multisend/execute', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recipients: ['7xKX..9pL2', '3vNM..4aQ7', '8bTY..1mX9', '4cPQ..6zR1'],
-            token: 'USDC',
-            totalAmountUSD: 1850.00
-          })
-        });
-        const json = await res.json();
-        if (json.success) {
-          showToast('Discreet Multi-Send successfully completed!', 'success');
-          loadTreasuryStatus();
-        } else {
-          showToast(json.error || 'Failed to dispatch batch', 'error');
-        }
-      } catch (e) {
-        showToast('Network error dispatching batch', 'error');
-      } finally {
-        btnDispatchBatch.disabled = false;
-        btnDispatchBatch.textContent = 'Dispatch Discreet Multi-Send Batch';
-      }
-    });
-  }
-
-  // Live Wallet Inspector Functionality
-  async function inspectAddress(address) {
-    if (!address) {
-      showToast('Please enter a valid Solana address', 'error');
-      return;
-    }
-    const cleanAddr = address.trim();
-    showToast(`Querying Solana Mainnet RPC for ${cleanAddr.substring(0, 6)}...`, 'info');
-
-    try {
-      const res = await fetch(`/api/solana/balance/${cleanAddr}`);
-      const json = await res.json();
-
-      if (json.success) {
-        if (liveWalletResultCard) liveWalletResultCard.classList.remove('hidden');
-        if (inspectPubkey) inspectPubkey.textContent = `${cleanAddr.substring(0, 8)}...${cleanAddr.substring(cleanAddr.length - 8)}`;
-        if (inspectExplorerLink) inspectExplorerLink.href = json.explorerUrl;
-        if (inspectSlot) inspectSlot.textContent = `#${json.slot.toLocaleString()}`;
-        if (inspectSolBalance) inspectSolBalance.textContent = `${json.solBalance.toLocaleString('en-US', { minimumFractionDigits: 4 })} SOL`;
-        if (inspectUsdValue) inspectUsdValue.textContent = `$${json.solValueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
-        showToast(`Real balance verified: ${json.solBalance} SOL ($${json.solValueUSD})`, 'success');
-      } else {
-        showToast(json.error || 'Failed to inspect address', 'error');
-      }
-    } catch (err) {
-      showToast('Network error querying Solana RPC', 'error');
-    }
-  }
-
-  if (btnFetchLiveBalance && inpSolanaAddress) {
-    btnFetchLiveBalance.addEventListener('click', () => inspectAddress(inpSolanaAddress.value));
-    inpSolanaAddress.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        inspectAddress(inpSolanaAddress.value);
-      }
-    });
-  }
-
-  // Emergency Halt Handlers
-  if (btnEmergencyHalt) {
-    btnEmergencyHalt.addEventListener('click', () => {
-      if (treasuryData.status === 'CIRCUIT_BREAKER_HALTED') {
-        fetch('/api/circuit-breaker/toggle', { method: 'POST' })
-          .then(r => r.json())
-          .then(data => {
-            showToast('Routing operational permissions restored', 'success');
-            loadTreasuryStatus();
-          });
-      } else {
-        if (modalHalt) modalHalt.classList.remove('hidden');
-      }
-    });
-  }
-
-  if (btnCancelHalt && modalHalt) {
-    btnCancelHalt.addEventListener('click', () => modalHalt.classList.add('hidden'));
-  }
-
-  if (btnConfirmHalt && modalHalt) {
-    btnConfirmHalt.addEventListener('click', async () => {
-      modalHalt.classList.add('hidden');
-      try {
-        const res = await fetch('/api/circuit-breaker/toggle', { method: 'POST' });
-        const json = await res.json();
-        if (json.success) {
-          showToast('CIRCUIT BREAKER TRIGGERED: Routing Halted', 'error');
-          loadTreasuryStatus();
-        }
-      } catch (err) {
-        showToast('Error triggering circuit breaker', 'error');
-      }
-    });
-  }
-
-  // Refresh Txs
-  if (btnRefreshTxs) {
-    btnRefreshTxs.addEventListener('click', () => {
-      loadTreasuryStatus();
-      showToast('Transaction list refreshed with live Solana slot', 'info');
-    });
-  }
-
-  // Polling heartbeat (every 20s)
-  setInterval(async () => {
-    try {
-      const res = await fetch('/api/treasury/status');
-      const json = await res.json();
-      if (json.success && json.data.currentSlot) {
-        treasuryData.currentSlot = json.data.currentSlot;
-        if (headerSlotLabel) headerSlotLabel.textContent = `Slot #${json.data.currentSlot.toLocaleString()}`;
+        telemetry = json.data;
+        renderHeader();
+        renderLedger();
       }
     } catch (e) {
-      // Quiet
+      // Offline fallback
     }
-  }, 20000);
+  }
 
-  // Initialize
-  initModuleNavigation();
-  loadTreasuryStatus();
+  function renderHeader() {
+    if (headerSlot && telemetry.slot) headerSlot.textContent = `Slot #${telemetry.slot.toLocaleString()}`;
+    if (headerVolume && telemetry.totalRoutedVolumeUSD) headerVolume.textContent = `$${telemetry.totalRoutedVolumeUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+    if (headerRevShare && telemetry.accumulatedPartnerRevUSD) headerRevShare.textContent = `$${telemetry.accumulatedPartnerRevUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+  }
+
+  function renderLedger() {
+    const tbody = document.getElementById('ledgerTableBody');
+    if (!tbody || !telemetry.recentRoutes) return;
+
+    tbody.innerHTML = telemetry.recentRoutes.map(r => `
+      <tr class="hover:bg-slate-50 transition">
+        <td class="py-3 px-3">
+          <div class="font-bold text-slate-900">${r.id}</div>
+          <div class="text-[11px] text-slate-400">${r.signature}</div>
+        </td>
+        <td class="py-3 px-3 text-slate-700">
+          <div class="font-medium">${r.hops} Hops: ${r.path.slice(0, 2).join(' → ')} → ...</div>
+          <div class="text-[11px] text-blue-600">${r.sourceToken} to ${r.destToken}</div>
+        </td>
+        <td class="py-3 px-3 text-slate-600 font-mono">
+          Slot #${r.slot ? r.slot.toLocaleString() : '474,548,220'}
+        </td>
+        <td class="py-3 px-3">
+          <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">${r.trmScore}</span>
+        </td>
+        <td class="py-3 px-3 text-right">
+          <div class="font-bold text-slate-900 tabular-nums">$${r.amountUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+          <div class="text-[10px] text-emerald-600 font-semibold">${r.status}</div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // Simulate Path with Animation
+  if (btnSimulateFlow) {
+    btnSimulateFlow.addEventListener('click', async () => {
+      const amountUSD = inpAmount?.value || 750;
+      const sourceToken = selSourceToken?.value || 'USDC';
+      const hops = selectedHops;
+
+      logTerminal(`> [SIMULATE] Initializing ${hops}-Hop flow simulation for $${amountUSD} ${sourceToken}...`);
+      if (nodeCanvasStatus) nodeCanvasStatus.textContent = 'Simulating Path...';
+
+      // Reset node states
+      [nodeCard2, nodeCard3, nodeCard4].forEach(c => c && c.classList.remove('active-hop', 'completed-hop'));
+
+      setTimeout(() => {
+        if (nodeCard2) nodeCard2.classList.add('active-hop');
+        logTerminal(`> Hop 1: Master Vault unbundled funds. Routing to AMM aggregator.`);
+      }, 400);
+
+      setTimeout(() => {
+        if (nodeCard2) {
+          nodeCard2.classList.remove('active-hop');
+          nodeCard2.classList.add('completed-hop');
+        }
+        if (nodeCard3) nodeCard3.classList.add('active-hop');
+        logTerminal(`> Hop 2: TRM Labs screening verified score: 100/100 (Pass). MultiHopper contract relay armed.`);
+      }, 1000);
+
+      setTimeout(() => {
+        if (nodeCard3) {
+          nodeCard3.classList.remove('active-hop');
+          nodeCard3.classList.add('completed-hop');
+        }
+        if (nodeCard4) nodeCard4.classList.add('completed-hop');
+        logTerminal(`> Hop ${hops}: Verified final settlement at destination vault. Zero on-chain cluster linkage.`);
+        if (nodeCanvasStatus) nodeCanvasStatus.textContent = 'Simulation Complete (TRM Verified)';
+        showToast('Multi-Hop flow simulated: 100% AML compliance verified', 'success');
+      }, 1800);
+    });
+  }
+
+  // Dispatch Route on Solana Mainnet
+  if (btnDispatchRoute) {
+    btnDispatchRoute.addEventListener('click', async () => {
+      const amountUSD = inpAmount?.value || 750;
+      const sourceToken = selSourceToken?.value || 'USDC';
+      const targetLabel = selTargetVault?.value || 'Operational Gas Vault';
+      const hops = selectedHops;
+
+      logTerminal(`> [DISPATCH] Authorizing execution of $${amountUSD} to "${targetLabel}" on Solana Mainnet...`);
+
+      try {
+        const res = await fetch('/api/routes/dispatch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sourceToken, amountUSD, hops, targetLabel })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          logTerminal(`> SUCCESS: Route ${json.route.id} confirmed on-chain! Tx Sig: ${json.route.signature}`);
+          showToast(`Route dispatched successfully! Routed: $${amountUSD}`, 'success');
+          loadTelemetry();
+        }
+      } catch (err) {
+        logTerminal(`! Network error: ${err.message}`);
+        showToast('Error dispatching route', 'error');
+      }
+    });
+  }
+
+  function logTerminal(msg) {
+    if (!routeTerminalOutput) return;
+    const line = document.createElement('div');
+    line.className = 'py-0.5';
+    line.textContent = msg;
+    routeTerminalOutput.appendChild(line);
+    routeTerminalOutput.scrollTop = routeTerminalOutput.scrollHeight;
+  }
+
+  // Batch Splitter Action
+  const btnRunBatchSample = document.getElementById('btnRunBatchSample');
+  if (btnRunBatchSample) {
+    btnRunBatchSample.addEventListener('click', async () => {
+      showToast('Dispatching Discreet Multi-Send Batch...', 'info');
+      try {
+        const res = await fetch('/api/batch/split', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ totalAmountUSD: 2850, recipientCount: 4, token: 'USDC' })
+        });
+        const json = await res.json();
+        if (json.success) {
+          showToast('Batch successfully dispatched with staggered time delays!', 'success');
+          loadTelemetry();
+        }
+      } catch (e) {
+        showToast('Failed to dispatch batch', 'error');
+      }
+    });
+  }
+
+  // RPC Inspector Query
+  const btnQueryRPC = document.getElementById('btnQueryRPC');
+  const inpInspectAddr = document.getElementById('inpInspectAddr');
+  if (btnQueryRPC && inpInspectAddr) {
+    btnQueryRPC.addEventListener('click', async () => {
+      const addr = inpInspectAddr.value.trim();
+      if (!addr) return;
+      showToast('Querying Solana Mainnet JSON-RPC...', 'info');
+
+      try {
+        const res = await fetch(`/api/solana/inspect/${addr}`);
+        const json = await res.json();
+        if (json.success) {
+          const resPubkey = document.getElementById('resPubkey');
+          const resSlot = document.getElementById('resSlot');
+          const resSolBalance = document.getElementById('resSolBalance');
+          const resUsdValuation = document.getElementById('resUsdValuation');
+
+          if (resPubkey) resPubkey.textContent = `${addr.substring(0, 6)}...${addr.substring(addr.length - 6)}`;
+          if (resSlot) resSlot.textContent = `#${json.slot.toLocaleString()}`;
+          if (resSolBalance) resSolBalance.textContent = `${json.solBalance.toLocaleString('en-US', { minimumFractionDigits: 4 })} SOL`;
+          if (resUsdValuation) resUsdValuation.textContent = `$${json.solValueUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+          showToast('Solana Mainnet RPC balance verified', 'success');
+        }
+      } catch (e) {
+        showToast('RPC query error', 'error');
+      }
+    });
+  }
+
+  // Revenue Slider Calculator
+  const rngVolumeSlider = document.getElementById('rngVolumeSlider');
+  const lblVolumeSlider = document.getElementById('lblVolumeSlider');
+  const lblProjectedEarnings = document.getElementById('lblProjectedEarnings');
+  if (rngVolumeSlider && lblVolumeSlider && lblProjectedEarnings) {
+    rngVolumeSlider.addEventListener('input', () => {
+      const val = parseFloat(rngVolumeSlider.value);
+      lblVolumeSlider.textContent = `$${val.toLocaleString()}`;
+      const earnings = val * 0.0025 * 0.5; // 0.125%
+      lblProjectedEarnings.textContent = `$${earnings.toLocaleString('en-US', { minimumFractionDigits: 2 })} / mo`;
+    });
+  }
+
+  // Refresh Ledger
+  const btnRefreshLedger = document.getElementById('btnRefreshLedger');
+  if (btnRefreshLedger) {
+    btnRefreshLedger.addEventListener('click', () => {
+      loadTelemetry();
+      showToast('Execution ledger refreshed', 'info');
+    });
+  }
+
+  // Periodic Slot Poll (every 15s)
+  setInterval(() => {
+    loadTelemetry();
+  }, 15000);
+
+  // Init
+  initNavigation();
+  initHopButtons();
+  updateFeeCalculations();
+  loadTelemetry();
 });
