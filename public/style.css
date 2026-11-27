@@ -1,0 +1,123 @@
+/* MultiHopper Treasury Orchestrator - Senior Fintech & Editorial Theme */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg-main: #09090b;
+  --bg-sidebar: #0c0c0e;
+  --bg-card: #111113;
+  --bg-card-subtle: #141417;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-active: rgba(255, 255, 255, 0.16);
+  --accent-primary: #10b981; /* Emerald for verified non-custodial solvency */
+}
+
+/* Enforce 100% full screen dark canvas with no white gaps */
+html, body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-main);
+  color: #f4f4f5;
+  letter-spacing: -0.012em;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+code, .font-mono, .tabular-nums {
+  font-family: 'JetBrains Mono', monospace;
+  font-feature-settings: "tnum" 1, "cv05" 1;
+}
+
+/* Card Depth: Pure Surface Steps & Hairlines (No Slop Glow) */
+.fintech-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.15s ease-out;
+}
+
+.fintech-card:hover {
+  border-color: var(--border-active);
+}
+
+/* Active Navigation Module Pill / Button Styling */
+.active-module-nav {
+  background-color: #18181b !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
+
+.active-module-nav i {
+  color: #10b981 !important;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Button micro-interactions */
+button {
+  transition: all 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+button:active {
+  transform: scale(0.985);
+}
+
+/* Range input styling - Crisp, No Glow */
+input[type="range"] {
+  height: 4px;
+  border-radius: 2px;
+  background: #27272a;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f4f4f5;
+  cursor: pointer;
+  border: 1px solid #18181b;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  transition: background 0.15s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  background: #ffffff;
+}
+
+/* Clean status indicator pulse */
+@keyframes quietPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.92); }
+}
+
+.live-indicator {
+  animation: quietPulse 2.4s ease-in-out infinite;
+}

@@ -1,0 +1,24 @@
+{
+  "name": "multihopper-treasury-orchestrator",
+  "version": "1.0.0",
+  "description": "Enterprise Non-Custodial Treasury & Stealth Multi-Hop Payment OS on Solana powered by MultiHopper and TRM Labs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "echo 'Build complete'"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  },
+  "keywords": [
+    "solana",
+    "multihopper",
+    "treasury",
+    "trm-labs",
+    "stealth-routing",
+    "superteam-earn"
+  ],
+  "author": "Minhluong13102010",
+  "license": "MIT"
+}
